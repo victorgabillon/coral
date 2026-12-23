@@ -319,12 +319,47 @@ class EntityTokenTransformerValueNet(ChiNN):
             return out.squeeze(0)
         return out
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Run a forward pass for input shaped T x F or B x T x F."""
+    def _encode_inputs(
+        self, x: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, bool]:
+        """Encode inputs once, retaining validity and batch metadata."""
         hidden, safe_padding_mask, valid_tokens, was_unbatched = (
             self._prepare_encoder_inputs(x)
         )
         encoded = self._encode(hidden, safe_padding_mask)
+        return encoded, valid_tokens, was_unbatched
+
+    def _finalize_entities(
+        self,
+        encoded: torch.Tensor,
+        valid_tokens: torch.Tensor,
+        was_unbatched: bool,
+    ) -> torch.Tensor:
+        """Restore entity indices, zero padding, and restore the batch convention."""
+        entities = encoded[:, int(self.args.use_value_token) :, :]
+        entities = entities.masked_fill(~valid_tokens.unsqueeze(-1), 0.0)
+        return entities.squeeze(0) if was_unbatched else entities
+
+    def encode_entities(self, x: torch.Tensor) -> torch.Tensor:
+        """Return contextual entities shaped T x D or B x T x D.
+
+        Output index i corresponds to input entity i; the internal learned value
+        token is excluded. D is ``args.d_model``. When validity is enabled, an
+        entity is valid iff its validity feature is greater than 0.5. Invalid
+        entities return exact zero vectors, including all-padding rows. Without
+        a validity feature, every entity is valid. Inputs must have T >= 1 and
+        finite features, as for the value forward path.
+
+        This uses the same encoder, padding and train/eval mode as ``forward``;
+        gradients remain attached. It does not apply pooling, the value head or
+        the output activation. Each call runs the encoder independently, so
+        training-time dropout is sampled separately from a call to ``forward``.
+        """
+        return self._finalize_entities(*self._encode_inputs(x))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Run a forward pass for input shaped T x F or B x T x F."""
+        encoded, valid_tokens, was_unbatched = self._encode_inputs(x)
         return self._finalize_output(encoded, valid_tokens, was_unbatched)
 
     def _parameter_summary(self) -> str:

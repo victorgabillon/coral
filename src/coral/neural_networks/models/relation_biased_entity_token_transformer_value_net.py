@@ -191,10 +191,10 @@ class RelationBiasedEntityTokenTransformerValueNet(EntityTokenTransformerValueNe
             sequence_length,
         )
 
-    def forward(
+    def _encode_inputs(
         self, x: torch.Tensor, relation_triples: torch.Tensor | None = None
-    ) -> torch.Tensor:
-        """Evaluate tokens and sparse directed ``[source, destination, type]`` rows."""
+    ) -> tuple[torch.Tensor, torch.Tensor, bool]:
+        """Encode entities with the existing directed additive relation biases."""
         if relation_triples is None:
             raise TypeError
         hidden, safe_padding_mask, valid_tokens, was_unbatched = (
@@ -218,4 +218,26 @@ class RelationBiasedEntityTokenTransformerValueNet(EntityTokenTransformerValueNe
             safe_padding_mask,
             attention_mask=attention_mask,
         )
+        return encoded, valid_tokens, was_unbatched
+
+    def encode_entities(
+        self, x: torch.Tensor, relation_triples: torch.Tensor | None = None
+    ) -> torch.Tensor:
+        """Return contextual entities aligned with the original input indices.
+
+        Shapes, validity, zero padding and gradients follow the base method.
+        Relation triples are required, with shape R x 3 for unbatched inputs or
+        B x R x 3 for batched inputs, on the same device as x. Each integer row is
+        ``[source entity, destination entity, relation type]`` in original input
+        indices, without any value-token offset. Type-zero rows are ignored;
+        active rows must reference valid entities. Duplicate rows add their
+        per-head biases, exactly as in ``forward``. R may be zero.
+        """
+        return self._finalize_entities(*self._encode_inputs(x, relation_triples))
+
+    def forward(
+        self, x: torch.Tensor, relation_triples: torch.Tensor | None = None
+    ) -> torch.Tensor:
+        """Evaluate tokens and sparse directed ``[source, destination, type]`` rows."""
+        encoded, valid_tokens, was_unbatched = self._encode_inputs(x, relation_triples)
         return self._finalize_output(encoded, valid_tokens, was_unbatched)
