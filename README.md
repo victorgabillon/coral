@@ -16,10 +16,10 @@ Coral provides a flexible framework for building and deploying neural networks t
 ## Installation
 
 ```bash
-pip install algorhino-coral==0.2.0
+pip install algorhino-coral==0.2.1
 ```
 
-Release 0.2.0 uses the published `valanga==0.3.0`. Run
+Release 0.2.1 uses the published `valanga==0.3.0`. Run
 `tox --workdir /path/to/private/coral-tox` for complete validation.
 `requirements/validation-py314.txt` pins the verified public Valanga wheel and
 stable CPU PyTorch artifact by URL and SHA-256 for both local tox and CI.
@@ -60,6 +60,8 @@ additive, including duplicate rows. Empty relation lists are supported.
 
 Existing scalar `forward` behavior, parameter names and state dictionaries are
 unchanged. This API introduces no scoring head or additional parameters.
+
+See the [0.2.1 release notes](docs/releases/0.2.1.md) for compatibility and validation.
 
 ## Project Structure
 
