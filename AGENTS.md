@@ -30,3 +30,15 @@ obsolete designs through recoverable history over speculative compatibility;
 require a named consumer and tested need for any compatibility layer. Report the
 exact revision, checks and consumer follow-up, distinguishing a merge from a
 package release. Check unique work, live users and dependencies before cleanup.
+
+## Dependency maintenance
+
+[Dependabot](.github/dependabot.yml) proposes monthly grouped updates; security
+fixes follow repository settings independently. Review scientific and internal
+library changes explicitly; never update frozen consumers or automerge them.
+Keep Ruff revisions in pre-commit, project extras and Tox aligned. Dependabot
+updates supported manifests, not embedded Tox dependencies or shell install pins
+in workflows; reconcile those in the same reviewed candidate. Whole-repository
+Ruff checks in Tox and pre-commit must remain non-mutating.
+Review Torch CPU constraints and hash-qualified validation wheel URLs
+together; automated version proposals do not qualify a new scientific runtime.
