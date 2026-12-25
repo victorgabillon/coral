@@ -37,8 +37,13 @@ package release. Check unique work, live users and dependencies before cleanup.
 fixes follow repository settings independently. Review scientific and internal
 library changes explicitly; never update frozen consumers or automerge them.
 Keep Ruff revisions in pre-commit, project extras and Tox aligned. Dependabot
-updates supported manifests, not embedded Tox dependencies or shell install pins
-in workflows; reconcile those in the same reviewed candidate. Whole-repository
-Ruff checks in Tox and pre-commit must remain non-mutating.
+can rewrite matching duplicate pins in embedded Tox configuration. Verify Tox
+minimum versions, workflow shell pins, documentation requirements, hooks and
+constraints explicitly; bot proposals do not establish coherent tool identities.
+Whole-repository Ruff checks in Tox and pre-commit must remain non-mutating.
 Review Torch CPU constraints and hash-qualified validation wheel URLs
 together; automated version proposals do not qualify a new scientific runtime.
+
+Use `increase-if-necessary` for pip proposals: exact tool pins remain eligible
+for updates, while an already compatible runtime range keeps its supported
+minimum. Raising a minimum requires an identified consumer or compatibility need.
