@@ -1,5 +1,7 @@
 # Coral
 
+[Documentation](index.rst) · [Build and contribute](docs/README.md)
+
 A PyTorch-based neural network library for board game evaluation.
 
 ## Overview
@@ -13,15 +15,19 @@ training recipes and scientific activation.
 - **Multiple NN Architectures**: Multi-layer perceptrons, transformers, and custom models
 - **Flexible Input/Output Conversion**: Modular converters for different board representations and evaluation formats
 - **Point-of-View Evaluation**: Support for evaluating positions from different player perspectives
-- **PyTorch Integration**: Built on PyTorch with JIT compilation support for optimized inference
+- **PyTorch Integration**: Eager `nn.Module` inference and safe, strict `state_dict` loading
 
 ## Installation
 
+This guide targets the planned **0.3.0** release. Installation commands
+are prospective until that version is published on PyPI; a source checkout
+does not establish publication. Preserve existing scientific environments.
+
 ```bash
-pip install algorhino-coral==0.2.1
+pip install algorhino-coral==0.3.0
 ```
 
-Release 0.2.1 uses the published `valanga==0.3.0`. Run
+Coral **0.3.0** uses the published `valanga==0.3.0`. Run
 `tox --workdir /path/to/private/coral-tox` for complete validation.
 `requirements/validation-py314.txt` pins the verified public Valanga wheel and
 stable CPU PyTorch artifact by URL and SHA-256 for both local tox and CI.
@@ -29,7 +35,7 @@ stable CPU PyTorch artifact by URL and SHA-256 for both local tox and CI.
 ### Requirements
 
 - Python >= 3.14; validated with standard CPython 3.14.10, GIL enabled, `PYTHON_JIT=0`
-- PyTorch >= 2.14.1 (2.14.1+cpu is validated; no release candidate)
+- PyTorch >= 2.16.0; installed compatibility acceptance covers CPU 2.16.0
 - Valanga 0.3.0
 
 ## Contextual entity representations
@@ -115,3 +121,18 @@ src/coral/
 GPL-3.0-only
 
 
+
+## Eager evaluation and checkpoint contract (0.3.0)
+
+Evaluators call their original `net` directly in evaluation/inference mode.
+Training still uses that same module's ordinary autograd and optimizer interfaces.
+The `script` constructor option and `scripted_net` attribute are removed; callers
+must remove either use. No compiler or export replacement is introduced.
+Parameter names and strict state-dictionary loading are unchanged.
+
+Save weights with `torch.save(model.state_dict(), path)`. `ChiNN` accepts modern
+ZIP checkpoints through `torch.load(..., weights_only=True)` and strict loading.
+Legacy non-ZIP weights and full-module pickles are outside this new contract;
+they are rejected without an unsafe retry. Historical artifacts and their frozen
+readers remain independent evidence. This change performs no conversion and
+does not relax any application's checkpoint provenance or recovery checks.

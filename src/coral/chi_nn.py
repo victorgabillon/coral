@@ -2,6 +2,8 @@
 
 import sys
 import traceback
+from pathlib import Path
+from zipfile import is_zipfile
 
 import torch
 from torch import nn
@@ -18,7 +20,7 @@ class ChiNN(nn.Module):
         raise NotImplementedError("not implemented in base class")
 
     def load_weights_from_file(self, path_to_param_file: MyPath) -> None:
-        """Load the neural network weights from a file.
+        """Load a modern ZIP state dictionary with safe, strict deserialization.
 
         Args:
             path_to_param_file (MyPath): The path to the parameter file.
@@ -28,13 +30,19 @@ class ChiNN(nn.Module):
         try:  # load
             resolved_path = resolve_package_path(str(path_to_param_file))
             coral_logger.info("loading the existing param file %s", resolved_path)
-            self.load_state_dict(
-                torch.load(
-                    resolved_path,
-                    weights_only=True,
-                    map_location=None if torch.cuda.is_available() else "cpu",
+            with Path(resolved_path).open("rb") as stream:
+                if not is_zipfile(stream):
+                    msg = "Expected a modern ZIP state_dict checkpoint; legacy files are unsupported"
+                    raise ValueError(msg)
+                stream.seek(0)
+                self.load_state_dict(
+                    torch.load(
+                        stream,
+                        weights_only=True,
+                        map_location=None if torch.cuda.is_available() else "cpu",
+                    ),
+                    strict=True,
                 )
-            )
 
         except OSError:  # init
             # Print the full traceback to stderr
