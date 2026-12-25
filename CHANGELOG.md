@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased candidate)
+## 0.3.0
 
 - Use the original eager module for neural evaluator inference; remove the
   `script` constructor option, `scripted_net` alias and unused batch duplicate.

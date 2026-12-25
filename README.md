@@ -1,5 +1,7 @@
 # Coral
 
+[Documentation](index.rst) · [Build and contribute](docs/README.md)
+
 A PyTorch-based neural network library for board game evaluation.
 
 ## Overview
@@ -17,12 +19,15 @@ training recipes and scientific activation.
 
 ## Installation
 
+This guide targets the planned **0.3.0** release. Installation commands
+are prospective until that version is published on PyPI; a source checkout
+does not establish publication. Preserve existing scientific environments.
+
 ```bash
 pip install algorhino-coral==0.3.0
 ```
 
-This branch prepares **0.3.0**, which is not published yet; the installation
-command above applies after publication. The candidate uses the published `valanga==0.3.0`. Run
+Coral **0.3.0** uses the published `valanga==0.3.0`. Run
 `tox --workdir /path/to/private/coral-tox` for complete validation.
 `requirements/validation-py314.txt` pins the verified public Valanga wheel and
 stable CPU PyTorch artifact by URL and SHA-256 for both local tox and CI.
@@ -30,7 +35,7 @@ stable CPU PyTorch artifact by URL and SHA-256 for both local tox and CI.
 ### Requirements
 
 - Python >= 3.14; validated with standard CPython 3.14.10, GIL enabled, `PYTHON_JIT=0`
-- PyTorch >= 2.16.0; CPU 2.16.0 qualification is required before release
+- PyTorch >= 2.16.0; installed compatibility acceptance covers CPU 2.16.0
 - Valanga 0.3.0
 
 ## Contextual entity representations
@@ -117,7 +122,7 @@ GPL-3.0-only
 
 
 
-## Eager evaluation and checkpoint contract (0.3.0 candidate)
+## Eager evaluation and checkpoint contract (0.3.0)
 
 Evaluators call their original `net` directly in evaluation/inference mode.
 Training still uses that same module's ordinary autograd and optimizer interfaces.
