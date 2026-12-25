@@ -4,7 +4,9 @@ A PyTorch-based neural network library for board game evaluation.
 
 ## Overview
 
-Coral provides a flexible framework for building and deploying neural networks to evaluate board game positions. It includes modular components for input conversion, neural network architectures, and output interpretation.
+Coral supplies neural models, input conversion and output interpretation for
+board-game evaluation. Applications own game-specific tokenization, action scoring,
+training recipes and scientific activation.
 
 ## Features
 
@@ -32,11 +34,35 @@ stable CPU PyTorch artifact by URL and SHA-256 for both local tox and CI.
 
 ## Contextual entity representations
 
-The entity-token value models also expose their encoder output:
+The entity-token value models also expose their encoder output. This small CPU
+example uses two valid entities and one padding slot:
 
 ```python
-entities = model.encode_entities(tokens)  # EntityTokenTransformerValueNet
-entities = relational_model.encode_entities(tokens, relation_triples)
+import torch
+
+from coral.neural_networks.models.entity_token_transformer_value_net import (
+    EntityTokenTransformerValueNet,
+    EntityTokenTransformerValueNetArgs,
+)
+from coral.neural_networks.models.relation_biased_entity_token_transformer_value_net import (
+    RelationBiasedEntityTokenTransformerValueNet,
+    RelationBiasedEntityTokenTransformerValueNetArgs,
+)
+
+options = dict(input_feature_dim=3, d_model=8, n_head=2, n_layer=1)
+model = EntityTokenTransformerValueNet(EntityTokenTransformerValueNetArgs(**options))
+relational_model = RelationBiasedEntityTokenTransformerValueNet(
+    RelationBiasedEntityTokenTransformerValueNetArgs(**options, num_relation_types=2)
+)
+model.eval()
+relational_model.eval()
+tokens = torch.tensor([[0.2, 0.4, 1.0], [0.0, 0.0, 0.0], [0.3, 0.1, 1.0]])
+relation_triples = torch.tensor([[0, 2, 1]], dtype=torch.long)
+with torch.inference_mode():
+    entities = model.encode_entities(tokens)
+    related_entities = relational_model.encode_entities(tokens, relation_triples)
+assert entities.shape == related_entities.shape == (3, 8)
+assert torch.count_nonzero(entities[1]) == torch.count_nonzero(related_entities[1]) == 0
 ```
 
 For `T x F` input, the result is `T x d_model`; for `B x T x F` input,
@@ -62,6 +88,13 @@ Existing scalar `forward` behavior, parameter names and state dictionaries are
 unchanged. This API introduces no scoring head or additional parameters.
 
 See the [0.2.1 release notes](docs/releases/0.2.1.md) for compatibility and validation.
+
+## Development
+
+See the [contributor guidance](AGENTS.md) for encoder, gradient and checkpoint
+checks. For a change to the entity API, start with
+[the entity encoding tests](tests/test_entity_encoding.py). Check scalar
+evaluation separately if the change affects the shared encoder.
 
 ## Project Structure
 

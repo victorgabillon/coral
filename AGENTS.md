@@ -1,0 +1,32 @@
+# Working in Coral
+
+Coral owns reusable neural models, conversions and tensor contracts. Trace the
+[factory](src/coral/neural_networks/factory.py) and the model's callers before
+changing a signature. Leave game-specific action selection and training recipes
+with the application.
+
+- For [entity encoding](tests/test_entity_encoding.py), preserve input indices,
+  omit the learned value token from returned entities and zero invalid positions.
+  Use the input validity mask. A zero vector alone cannot prove padding.
+- Exercise the [relation model](src/coral/neural_networks/models/relation_biased_entity_token_transformer_value_net.py)
+  with directed edges, duplicates and an empty relation tensor. Check both
+  unbatched and batched shapes and gradients through the shared encoder.
+- When claiming an unchanged evaluator, load the same old state dict strictly,
+  match input, mode, device and initial RNG, and compare scalar output, gradients
+  and final RNG. Report any tolerance and any untested device explicitly.
+- For generic APIs, exercise [valid](tests/typing/contracts.py) and
+  [invalid](tests/typing/invalid.py) callers. Use installed-package evidence
+  for claims about the released interface.
+
+## Review and validation
+
+Read the caller and its regression test before adding an abstraction. Use the
+smallest check that distinguishes the behavior, then the relevant environments
+in [Tox](pyproject.toml) and [CI](.github/workflows/ci.yaml). Source tests do not
+replace installed-package evidence. Follow applicable local execution policies.
+
+Preserve scientific results, provenance and frozen dependencies. Prefer removing
+obsolete designs through recoverable history over speculative compatibility;
+require a named consumer and tested need for any compatibility layer. Report the
+exact revision, checks and consumer follow-up, distinguishing a merge from a
+package release. Check unique work, live users and dependencies before cleanup.
