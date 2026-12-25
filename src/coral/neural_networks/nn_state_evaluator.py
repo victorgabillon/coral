@@ -52,7 +52,6 @@ class NNBWStateEvaluator[StateT: HasTurn, InputT: ModelInput = torch.Tensor]:
         net: ChiNN,
         output_and_value_converter: TurnOutputValueConverter,
         content_to_input_convert: ContentToInputFunction[StateT, InputT],
-        script: bool = True,
     ) -> None:
         """Initialize the NNBoardEvaluator.
 
@@ -60,13 +59,10 @@ class NNBWStateEvaluator[StateT: HasTurn, InputT: ModelInput = torch.Tensor]:
             net (ChiNN): The neural network model.
             output_and_value_converter (OutputValueConverter): The converter for output values.
             content_to_input_convert (ContentToInputFunction): The converter for board to input tensor.
-            script (bool): Whether to torchscript the model.
 
         """
         self.net = net
-        self.scripted_net = torch.jit.script(net) if script else net
         self.net.eval()
-        self.scripted_net.eval()
         self.output_and_value_converter = output_and_value_converter
         self.content_to_input_convert = content_to_input_convert
 
@@ -80,9 +76,10 @@ class NNBWStateEvaluator[StateT: HasTurn, InputT: ModelInput = torch.Tensor]:
             Value: The value for the white player.
 
         """
+        self.net.eval()
         input_layer: InputT = self.content_to_input_convert(state=state)
         with torch.inference_mode():
-            output_layer = self.scripted_net(input_layer)
+            output_layer = self.net(input_layer)
 
         content_evaluation: Value = (
             self.output_and_value_converter.to_content_evaluation(
@@ -102,10 +99,10 @@ class NNBWStateEvaluator[StateT: HasTurn, InputT: ModelInput = torch.Tensor]:
             Value: The evaluation of the board position
 
         """
-        self.scripted_net.eval()
+        self.net.eval()
         with torch.inference_mode():
             # run the batch of input_converters into the NN and get the batch of output_converters
-            output_layer = self.scripted_net(input_layer)
+            output_layer = self.net(input_layer)
 
             # translate the NN output batch into a proper Board Evaluations classes in a list
             return self.output_and_value_converter.to_content_evaluation(
