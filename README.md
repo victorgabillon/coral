@@ -1,44 +1,49 @@
 # Coral
 
-[Documentation](index.rst) · [Build and contribute](docs/README.md)
+Coral provides PyTorch models for evaluating game positions. It brings together
+neural architectures, input conversion and interpretation of model outputs, so a
+game application can use the same evaluation interface with different models.
 
-A PyTorch-based neural network library for board game evaluation.
+Use a multilayer perceptron for a fixed feature vector, or an entity-token
+Transformer when a position is naturally described as a set of pieces, points or
+other objects. The relation model can also represent directed relationships
+between those entities. Applications define the features and their meaning.
 
-## Overview
+[Encoder example](#contextual-entity-representations) ·
+[Documentation](https://algorhino-coral.readthedocs.io/en/stable/) ·
+[PyPI](https://pypi.org/project/algorhino-coral/) ·
+[Build and contribute](https://github.com/victorgabillon/coral/blob/main/docs/README.md)
 
-Coral supplies neural models, input conversion and output interpretation for
-board-game evaluation. Applications own game-specific tokenization, action scoring,
-training recipes and scientific activation.
-
-## Features
-
-- **Multiple NN Architectures**: Multi-layer perceptrons, transformers, and custom models
-- **Flexible Input/Output Conversion**: Modular converters for different board representations and evaluation formats
-- **Point-of-View Evaluation**: Support for evaluating positions from different player perspectives
-- **PyTorch Integration**: Eager `nn.Module` inference and safe, strict `state_dict` loading
+[![PyPI](https://img.shields.io/pypi/v/algorhino-coral)](https://pypi.org/project/algorhino-coral/)
+[![CI](https://github.com/victorgabillon/coral/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/victorgabillon/coral/actions/workflows/ci.yaml?query=branch%3Amain)
+[![Documentation: stable](https://img.shields.io/badge/docs-stable-blue)](https://algorhino-coral.readthedocs.io/en/stable/)
+[![Python compatibility](https://img.shields.io/badge/Python-3.14%2B-blue)](https://pypi.org/project/algorhino-coral/)
 
 ## Installation
 
-This guide targets the planned **0.3.0** release. Installation commands
-are prospective until that version is published on PyPI; a source checkout
-does not establish publication. Preserve existing scientific environments.
+Requires **Python 3.14+**, **PyTorch 2.16.0+** and **Valanga 0.3.0**.
+Install `algorhino-coral`; import `coral`.
+
+Choose the PyTorch backend for your machine first and reuse a compatible existing
+installation where possible. Generic dependency resolution can otherwise select
+a large GPU runtime download.
 
 ```bash
-pip install algorhino-coral==0.3.0
+python -m pip install algorhino-coral
 ```
 
-Coral **0.3.0** uses the published `valanga==0.3.0`. Run
-`tox --workdir /path/to/private/coral-tox` for complete validation.
-`requirements/validation-py314.txt` pins the verified public Valanga wheel and
-stable CPU PyTorch artifact by URL and SHA-256 for both local tox and CI.
-
-### Requirements
-
-- Python >= 3.14; validated with standard CPython 3.14.10, GIL enabled, `PYTHON_JIT=0`
-- PyTorch >= 2.16.0; installed compatibility acceptance covers CPU 2.16.0
-- Valanga 0.3.0
+Recorded installed compatibility acceptance covers CPython 3.14.10 and CPU Torch
+2.16.0; it does not establish equivalent GPU or cross-platform qualification.
+See [project metadata](https://github.com/victorgabillon/coral/blob/main/pyproject.toml) for dependencies and
+[release notes](https://github.com/victorgabillon/coral/releases) before upgrading.
 
 ## Contextual entity representations
+
+An entity representation describes one object in the context of the others.
+For example, the same piece can matter differently depending on nearby pieces.
+`encode_entities` exposes these contextual vectors so an application can reuse
+the value model's encoder in its own downstream head. Coral supplies no action
+selection policy or actor-training recipe.
 
 The entity-token value models also expose their encoder output. This small CPU
 example uses two valid entities and one padding slot:
@@ -93,34 +98,7 @@ additive, including duplicate rows. Empty relation lists are supported.
 Existing scalar `forward` behavior, parameter names and state dictionaries are
 unchanged. This API introduces no scoring head or additional parameters.
 
-See the [0.2.1 release notes](docs/releases/0.2.1.md) for compatibility and validation.
-
-## Development
-
-See the [contributor guidance](AGENTS.md) for encoder, gradient and checkpoint
-checks. For a change to the entity API, start with
-[the entity encoding tests](tests/test_entity_encoding.py). Check scalar
-evaluation separately if the change affects the shared encoder.
-
-## Project Structure
-
-```
-src/coral/
-├── board_evaluation.py          # Point-of-view and evaluation types
-├── chi_nn.py                     # Base neural network class
-└── neural_networks/
-    ├── factory.py                # NN factory pattern
-    ├── nn_state_evaluator.py   # Board evaluation with NNs
-    ├── models/                   # NN architectures (MLP, Transformer)
-    ├── input_converters/         # Board to tensor conversion
-    └── output_converters/        # NN output to evaluation conversion
-```
-
-## License
-
-GPL-3.0-only
-
-
+See the [0.2.1 release notes](https://github.com/victorgabillon/coral/blob/main/docs/releases/0.2.1.md) for compatibility and validation.
 
 ## Eager evaluation and checkpoint contract (0.3.0)
 
@@ -136,3 +114,42 @@ Legacy non-ZIP weights and full-module pickles are outside this new contract;
 they are rejected without an unsafe retry. Historical artifacts and their frozen
 readers remain independent evidence. This change performs no conversion and
 does not relax any application's checkpoint provenance or recovery checks.
+
+Evaluation puts the shared module in evaluation mode. Call `model.train()` before
+resuming training when training-mode behavior is needed. Applications remain
+responsible for optimizer/RNG recovery and scientific model activation.
+
+## Using Coral with other libraries
+
+Coral can supply evaluators to [Anemone](https://github.com/victorgabillon/anemone)
+searches or to your own application. [Valanga](https://github.com/victorgabillon/valanga)
+defines the shared game and value interfaces; the application supplies its game
+features and training loop. Using Coral does not require adopting Chipiron.
+
+## Development
+
+Start with the [documentation guide](https://github.com/victorgabillon/coral/blob/main/docs/README.md) and
+[entity encoding tests](https://github.com/victorgabillon/coral/blob/main/tests/test_entity_encoding.py). The
+[agent guidance](https://github.com/victorgabillon/coral/blob/main/AGENTS.md) maps changes to encoder, gradient and checkpoint
+checks. If a change touches the shared encoder, check scalar evaluation as well.
+Tox and validation pins are declared in [pyproject.toml](https://github.com/victorgabillon/coral/blob/main/pyproject.toml) and
+[validation requirements](https://github.com/victorgabillon/coral/blob/main/requirements/validation-py314.txt); inspect setup before
+running them in an existing compatible environment.
+
+## Project structure
+
+```
+src/coral/
+├── board_evaluation.py          # Point-of-view and evaluation types
+├── chi_nn.py                     # Base neural network class
+└── neural_networks/
+    ├── factory.py                # NN factory pattern
+    ├── nn_state_evaluator.py     # Board evaluation with NNs
+    ├── models/                   # NN architectures (MLP, Transformer)
+    ├── input_converters/         # Board to tensor conversion
+    └── output_converters/        # NN output to evaluation conversion
+```
+
+## License
+
+GPL-3.0-only
