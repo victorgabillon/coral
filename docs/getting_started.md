@@ -1,8 +1,7 @@
 # Installation and quickstart
 
-This guide targets the planned **0.3.0** release. Installation commands
-are prospective until that version is published on PyPI; a source checkout
-does not establish publication. Preserve existing scientific environments.
+This guide covers the published **0.3.0** release. Preserve existing scientific
+environments.
 
 The Python requirement and runtime dependencies are declared in
 [project metadata](../pyproject.toml). Examples target Python 3.14; a higher version is not automatically qualified.
