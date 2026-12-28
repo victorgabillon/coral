@@ -3,7 +3,15 @@
 Coral owns reusable neural models, conversions and tensor contracts. Trace the
 [factory](src/coral/neural_networks/factory.py) and the model's callers before
 changing a signature. Leave game-specific action selection and training recipes
-with the application.
+with the application, including targets and acceptance policy.
+
+Compose encoders, conversions and heads behind explicit tensor contracts. Reusing
+one model's `encode_entities` shares its encoder; distinguish that from an
+independent parameter copy. Equal tensor values do not establish shared weights.
+State which is intended and preserve the gradient path.
+Use [entity tests](tests/test_entity_encoding.py) to check masks, entity order,
+shapes, gradients and device behavior; a reused encoder does not imply a shared
+value head or application policy.
 
 - For [entity encoding](tests/test_entity_encoding.py), preserve input indices,
   omit the learned value token from returned entities and zero invalid positions.
