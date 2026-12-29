@@ -27,6 +27,10 @@ include_patterns = [
     "index.rst",
     "docs/getting_started.md",
     "docs/concepts.md",
+    "docs/positions.md",
+    "docs/models.md",
+    "docs/entities.md",
+    "docs/checkpoints.md",
     "docs/api.rst",
     "docs/ecosystem.md",
     "docs/history.md",
@@ -34,15 +38,43 @@ include_patterns = [
 ]
 exclude_patterns = ["**/_build/**", "**/.tox/**", "**/.venv/**"]
 myst_heading_anchors = 4
-html_theme = "sphinx_rtd_theme"
+html_theme = "furo"
+html_static_path = ["_static"]
+html_css_files = ["coral.css"]
+html_js_files = ["copy-code.js"]
+html_favicon = "_static/brand/Coral.svg"
+pygments_style = "friendly"
+pygments_dark_style = "monokai"
 html_title = f"{project} {release}"
 html_show_copyright = False
-html_theme_options = {"navigation_depth": 3}
+html_theme_options = {
+    "light_logo": "brand/Coral-horizontal.svg",
+    "dark_logo": "brand/Coral-dark.svg",
+    "sidebar_hide_name": True,
+    "light_css_variables": {
+        "color-brand-primary": "#B52B3C",
+        "color-brand-content": "#B52B3C",
+        "color-background-primary": "#FFFFFF",
+        "color-background-secondary": "#F7F8FA",
+        "color-foreground-primary": "#24292F",
+        "color-foreground-secondary": "#57606A",
+        "color-background-border": "#DDE1E6",
+    },
+    "dark_css_variables": {
+        "color-brand-primary": "#FF8D99",
+        "color-brand-content": "#FF8D99",
+        "color-background-primary": "#181A1D",
+        "color-background-secondary": "#222529",
+        "color-foreground-primary": "#ECEFF2",
+        "color-foreground-secondary": "#BFC6CE",
+        "color-background-border": "#3D444D",
+    },
+}
 
 source_revision = (
     os.environ.get("READTHEDOCS_GIT_COMMIT_HASH")
     or os.environ.get("GITHUB_SHA")
-    or "e6bf5cba76d61577058c5e8ece038fb5dab119b9"
+    or "main"
 )
 extlinks = {
     "source": (

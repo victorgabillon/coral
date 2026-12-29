@@ -1,34 +1,60 @@
 # Documentation maintenance
 
-The Sphinx source directory is the repository root, with configuration in
-`docs/conf.py` and an explicit `include_patterns` list. This lets maintained
-Markdown, the scientific glossary and existing guides keep their original paths
-without copied prose. `index.rst` is the published landing page. Add a maintained
-page to both the include list and navigation; keep dated reports in history.
+The Sphinx source directory is the repository root; configuration lives in
+`docs/conf.py`. `index.rst` is the landing page. Add maintained pages to both
+`include_patterns` and navigation so local links remain checked. Keep dated
+reports and historical release notes unchanged; link them through [history](history.md)
+or an explicitly versioned reference.
 
-The documentation-only tool pins are in `docs/requirements.txt`. In a separately
-approved tools environment (reuse existing tools first):
+## Build the site
+
+Reuse a compatible tools environment with the pins in `docs/requirements.txt`.
+If you need to create one, obtain any required local setup approval separately.
 
 ```bash
 python -m pip install -r docs/requirements.txt
 python -m sphinx -W --keep-going -b html -c docs . docs/_build/html
 ```
 
-Dependency setup is separate from build execution. The docs install does not
-install the application, Torch, Qt, GPU runtimes or optional game backends.
-API pages link real source definitions instead of mocking import failures or
-importing the complete runtime. Runtime tests and installed-package acceptance
-remain separate and required for runtime claims.
+The strict build is the same command used by CI and Read the Docs. Documentation
+tools do not install Coral or import Torch. The curated API reference links source
+definitions instead of importing the scientific runtime or mocking its dependencies.
 
-The dedicated docs workflow uses the same requirements and strict HTML command
-as Read the Docs. No notebook execution, scientific launch or linkcheck crawl is
-part of this small gate. Inspect local links and examples before review; use
-existing consumer tests for behavior. Keep the final build commit and tool
-versions with the HTML artifact. A local build with compatible older tools is
-not exact pinned-tool hosted acceptance.
+## Write from a concrete problem
 
-Read the Docs administration is separate from Git content: latest follows the
-default branch, stable follows the highest eligible release tag, and PR previews
-require configured project integration. Do not repair stale stable docs by
-retagging a release. Apply configuration and trigger/review builds only with the
-owner's authorization.
+Show what the reader is trying to do, give a complete runnable example, explain
+its result, then introduce the technical vocabulary. Keep installation and execution
+before implementation detail. Mark fragments explicitly and exclude them from copy
+buttons with `code-fragment`; reference signatures use `api-signature`.
+
+The four complete programs live in `docs/examples/` and are included directly in
+the tutorials. In a compatible Python 3.14 / Torch 2.16+ environment with Coral,
+run each program normally and with `python -O`. Their explicit checks remain active
+in optimized execution. The README first example should match `first_prediction.py`.
+These tiny CPU examples verify interface behavior, not model quality or scientific
+qualification. Runtime and installed-package acceptance remain separate.
+
+## Preserve the visual identity
+
+The original supplied assets live in `_static/brand/`: light and dark horizontal
+SVGs and the transparent mascot SVG used as the favicon. Keep their geometry and
+colors intact. Furo handles navigation and theme switching. `coral.css` keeps
+reading surfaces neutral; coral tones belong on links and small accents.
+
+Inspect desktop and narrow mobile widths in both themes. Check keyboard navigation,
+search, code copy buttons, downloads, diagrams and the transparent favicon.
+The position diagram uses responsive HTML and works without JavaScript. The only
+custom script is the optional code-copy aid; all examples remain selectable.
+
+## Versions and hosting
+
+`latest` follows the default branch. `stable` follows an eligible released tag;
+match documentation to the installed package. A docs update is not a package
+release. Never retag a release or rewrite historical results to refresh its site.
+Read the Docs administration is separate from repository content.
+
+Keep the final source identity, pinned tool versions and validation results with
+the build artifact. The dedicated documentation workflow already records these.
+Use [AGENTS.md](../AGENTS.md), [Tox](../pyproject.toml) and existing runtime tests
+for code changes. No notebook execution, scientific launch or broad linkcheck crawl
+is part of the small documentation gate.
