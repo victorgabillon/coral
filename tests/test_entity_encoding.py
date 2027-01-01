@@ -2,6 +2,7 @@
 
 from contextlib import nullcontext
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 import torch
@@ -85,6 +86,12 @@ def _legacy_encoding(
     return model._encode(hidden, padding, attention_mask=attention), valid, unbatched
 
 
+def _assert_encoding_work(encodings: int, value_heads: int, *, entities: bool) -> None:
+    """Protect useful computation as well as numerically identical results."""
+    assert encodings == 1, "one encoder execution per public call"
+    assert value_heads == (0 if entities else 1), "value head only for value output"
+
+
 @pytest.mark.parametrize("relational", [False, True])
 @pytest.mark.parametrize("value_token", [False, True])
 @pytest.mark.parametrize("batched", [False, True])
@@ -99,21 +106,81 @@ def test_original_entity_alignment_and_forward_parity(
     with torch.inference_mode() if mode == "inference" else nullcontext():
         torch.manual_seed(73)
         encoded, valid, unbatched = _legacy_encoding(model, x, relations)
+        expected_entity_rng = torch.get_rng_state()
         expected_value = model._finalize_output(encoded, valid, unbatched)
+        expected_value_rng = torch.get_rng_state()
         expected_entities = encoded[:, 1:] if value_token else encoded
         expected_entities = expected_entities.masked_fill(~valid.unsqueeze(-1), 0)
         if unbatched:
             expected_entities = expected_entities.squeeze(0)
         torch.manual_seed(73)
-        actual = _encode(model, x, relations)
+        with (
+            patch.object(model, "_encode", wraps=model._encode) as encoder,
+            patch.object(
+                model.value_head, "forward", wraps=model.value_head.forward
+            ) as head,
+        ):
+            actual = _encode(model, x, relations)
+        _assert_encoding_work(encoder.call_count, head.call_count, entities=True)
+        assert torch.equal(torch.get_rng_state(), expected_entity_rng)
         torch.testing.assert_close(actual, expected_entities, rtol=0, atol=0)
         assert actual.shape == (*x.shape[:-1], model.args.d_model)
         assert torch.isfinite(actual).all()
         assert actual[..., [0, 3], :].abs().sum() > 0
         assert torch.count_nonzero(actual[..., 1:3, :]) == 0
         torch.manual_seed(73)
-        value = model(x, relations) if relational else model(x)
+        with (
+            patch.object(model, "_encode", wraps=model._encode) as encoder,
+            patch.object(
+                model.value_head, "forward", wraps=model.value_head.forward
+            ) as head,
+        ):
+            value = model(x, relations) if relational else model(x)
+        _assert_encoding_work(encoder.call_count, head.call_count, entities=False)
+        assert torch.equal(torch.get_rng_state(), expected_value_rng)
         torch.testing.assert_close(value, expected_value, rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("relational", [False, True])
+@pytest.mark.parametrize("entities", [False, True])
+def test_redundant_encoding_is_detected_despite_identical_output(
+    relational: bool, entities: bool
+) -> None:
+    """A discarded encoding must fail the same guard used by the real APIs."""
+    model = _model(relational, True).eval()
+    x, relations = _inputs(True)
+    original = model._encode_inputs
+
+    def redundant(*args: Any, **kwargs: Any) -> Any:
+        result = original(*args, **kwargs)
+        original(*args, **kwargs)
+        return result
+
+    def call() -> torch.Tensor:
+        if entities:
+            return _encode(model, x, relations)
+        return model(x, relations) if relational else model(x)
+
+    with torch.inference_mode():
+        before = torch.get_rng_state()
+        expected = call()
+        expected_rng = torch.get_rng_state()
+        torch.set_rng_state(before)
+        with (
+            patch.object(model, "_encode_inputs", side_effect=redundant),
+            patch.object(model, "_encode", wraps=model._encode) as encoder,
+            patch.object(
+                model.value_head, "forward", wraps=model.value_head.forward
+            ) as head,
+        ):
+            actual = call()
+        torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+        assert torch.equal(torch.get_rng_state(), expected_rng)
+        assert encoder.call_count == 2
+        with pytest.raises(AssertionError, match="one encoder execution"):
+            _assert_encoding_work(
+                encoder.call_count, head.call_count, entities=entities
+            )
 
 
 @pytest.mark.parametrize("relational", [False, True])

@@ -12,6 +12,11 @@ State which is intended and preserve the gradient path.
 Use [entity tests](tests/test_entity_encoding.py) to check masks, entity order,
 shapes, gradients and device behavior; a reused encoder does not imply a shared
 value head or application policy.
+Those tests also protect one encoder execution per public call and no value head
+for entity-only output, including a redundant-work negative control. Preserve the
+computational contract through the actual API, not only helper-output equality;
+record and measure any intentional relaxation. Reuse this test before adding an
+encoding cache: separate calls deliberately retain independent dropout and RNG.
 
 - For [entity encoding](tests/test_entity_encoding.py), preserve input indices,
   omit the learned value token from returned entities and zero invalid positions.
