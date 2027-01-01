@@ -1,5 +1,29 @@
 # CI performance and preserved checks
 
+## Current computational regression contract
+
+The [current workflow](../../.github/workflows/ci.yaml) runs the four environments
+declared in [Tox](../../pyproject.toml): Python 3.14 installed-package tests, lint,
+type checks and distribution validation. It uses two parallel Tox environments;
+check the source revision for exact tool and dependency identities. The historical
+measurements below describe an earlier configuration, not today's test count.
+
+The ordinary installed selection includes
+[`test_entity_encoding.py`](../../tests/test_entity_encoding.py). In both entity
+models, each public `forward` or `encode_entities` call must execute the encoder
+once; entity-only output must not execute the value head. The existing numerical,
+mask, index and gradient checks are complemented by exact final CPU RNG and call
+counts. Train, eval and inference modes remain separate contracts.
+
+A test-only redundant encoding deliberately preserves output and RNG in inference
+mode while violating the same work guard. This catches wasted computation that
+output equality alone misses, without machine-dependent timing thresholds or a
+new CI lane. There is deliberately no cross-call cache: independent training
+calls must retain their own dropout draws. Reconsider that API only for a named
+consumer, with an explicit RNG/gradient contract and measured tradeoff.
+
+## Historical CI optimization snapshot
+
 The required `ci (3.13)` job still runs all four tox environments: installed-package
 tests, Ruff/format, the Mypy/Pyright/Pylint ratchet, and build/Twine. Two environments
 run concurrently and any failure fails the required job. Analyzer commands,
